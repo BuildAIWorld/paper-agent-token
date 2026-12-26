@@ -1,7 +1,23 @@
+# TeX and latexmk intermediates. Keep the paper and figure PDFs in Git.
 *.aux
 *.fdb_latexmk
 *.fls
 *.log
 *.out
-*.synctex.gz
+*.synctex*
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+*.dvi
+*.xdv
+
+# Local editor and macOS files
+*~
+*.swp
 .DS_Store
+.env
+.env.*
