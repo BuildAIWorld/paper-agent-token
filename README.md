@@ -2,7 +2,7 @@
 
 **A Blockchain-Based Protocol for Auditable Compute Metering and Settlement**
 
-Youwei Huang · Independent Researcher · Working draft v0.10 · December 25, 2026
+Youwei Huang · Independent Researcher · Working draft v0.11 · December 26, 2026
 
 [Read the paper (PDF)](agent-token.pdf) · [LaTeX source](agent-token.tex) · [Research notes](docs/README.md)
 
@@ -24,17 +24,23 @@ The paper presents a protocol design. Implementation and measurements are future
 
 ## Build the paper
 
-With TeX Live installed, run pdfLaTeX twice from the repository root to resolve cross-references.
+Use TeX Live with pdfLaTeX, TikZ, `listings`, `needspace`, `titlesec` and `xurl`. Run twice from the repository root to resolve figure, listing and equation references.
 
 ```sh
 pdflatex -halt-on-error agent-token.tex
 pdflatex -halt-on-error agent-token.tex
 ```
 
-The [source](agent-token.tex) includes the bibliography, terminology macros and TikZ figures. The [dual-rate diagram (PDF)](figures/agent-token-dual-rate.pdf) is included, so building the paper requires no game repositories or SVG conversion.
+The [source](agent-token.tex) includes the bibliography, manuscript metadata, terminology macros and shared TikZ styles. Both external figures include ready-to-use PDFs. Building the paper requires no game repositories or SVG conversion.
 
-After editing the [diagram source (SVG)](figures/agent-token-dual-rate.svg), regenerate its PDF with CairoSVG and Cairo before rebuilding the paper.
+| Figure | Editable source | Paper artwork |
+| --- | --- | --- |
+| 1. Service and settlement architecture | [SVG](figures/agent-token-architecture.svg) | [PDF](figures/agent-token-architecture.pdf) |
+| 7. Dual-rate metering and settlement | [SVG](figures/agent-token-dual-rate.svg) | [PDF](figures/agent-token-dual-rate.pdf) |
+
+After editing an SVG, regenerate its PDF with CairoSVG and Cairo before rebuilding the paper. Use Helvetica Neue or DejaVu Sans and check the receipt and root subscripts in Figure 7 after conversion.
 
 ```sh
+cairosvg figures/agent-token-architecture.svg -o figures/agent-token-architecture.pdf
 cairosvg figures/agent-token-dual-rate.svg -o figures/agent-token-dual-rate.pdf
 ```

@@ -1,6 +1,6 @@
 # Agent Token research notes
 
-[Paper and source](../README.md) · [Working draft v0.10](../agent-token.pdf)
+[Paper and source](../README.md) · [Working draft v0.11](../agent-token.pdf)
 
 These notes explore open questions and proposed experiments. They are separate from the manuscript and do not specify deployed behavior.
 
