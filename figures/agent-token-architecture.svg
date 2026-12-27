@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="390" viewBox="0 0 1080 390" role="img" aria-labelledby="title desc">
-  <title id="title">Agent Token service and settlement architecture</title>
-  <desc id="desc">The Consumer and Provider exchange signed requests, outputs, receipts and encrypted evidence off chain. Both sign a cumulative voucher. The Consumer authorizes an allocation and the Provider can submit the voucher. ComputeEscrow directs AgentToken to lock and release AT.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="420" viewBox="0 0 1080 420" role="img" aria-labelledby="title desc">
+  <title id="title">Agent Token economic model</title>
+  <desc id="desc">The Provider quotes rates in AT and returns metered results with signed receipts. The Consumer and Provider sign a cumulative voucher. ComputeEscrow directs AgentToken to lock the Consumer's budget, pay the Provider the outstanding charge and refund unused AT to the Consumer at closure.</desc>
   <defs>
     <marker id="service" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 L12 6 0 12Z" fill="#14675f"/>
@@ -17,6 +17,7 @@
       .role { font-size: 25px; font-weight: bold; fill: #14675f; }
       .contract { font-family: "Courier New", monospace; font-weight: bold; font-size: 23px; fill: #24577a; }
       .label { font-size: 19px; text-anchor: middle; }
+      .balance { font-size: 19px; font-weight: bold; text-anchor: middle; fill: #24577a; }
       .actor { fill: white; stroke: #19756e; stroke-width: 2; }
       .program { fill: white; stroke: #24577a; stroke-width: 2; }
       .message { stroke: #14675f; stroke-width: 2.6; fill: none; marker-end: url(#service); }
@@ -24,14 +25,14 @@
       .transfer { stroke: #24577a; stroke-width: 4; fill: none; marker-end: url(#ledger); }
     </style>
   </defs>
-  <rect width="1080" height="390" fill="white"/>
+  <rect width="1080" height="420" fill="white"/>
   <g id="planes">
     <rect x="0" y="0" width="1080" height="166" rx="10" fill="#eaf5f2"/>
-    <rect x="0" y="224" width="1080" height="166" rx="10" fill="#edf3fa"/>
+    <rect x="0" y="224" width="1080" height="196" rx="10" fill="#edf3fa"/>
     <path d="M10 0H46V166H10Q0 166 0 156V10Q0 0 10 0" fill="#14675f"/>
-    <path d="M10 224H46V390H10Q0 390 0 380V234Q0 224 10 224" fill="#24577a"/>
+    <path d="M10 224H46V420H10Q0 420 0 410V234Q0 224 10 224" fill="#24577a"/>
     <text class="band" transform="translate(30 83) rotate(-90)">OFF-CHAIN</text>
-    <text class="band" transform="translate(30 307) rotate(-90)">ON-CHAIN</text>
+    <text class="band" transform="translate(30 322) rotate(-90)">ON-CHAIN</text>
   </g>
   <g id="consumer">
     <rect class="actor" x="72" y="16" width="300" height="134" rx="9"/>
@@ -41,8 +42,8 @@
       <circle cx="35" cy="31" r="1.5" fill="#14675f"/>
     </g>
     <text class="role" x="164" y="57">Consumer</text>
-    <text x="164" y="90">Wallet</text>
-    <text x="164" y="118">Session key</text>
+    <text x="164" y="90">Set AT budget</text>
+    <text x="164" y="118">Check charges</text>
   </g>
   <g id="provider">
     <rect class="actor" x="754" y="16" width="300" height="134" rx="9"/>
@@ -52,37 +53,37 @@
       <path d="M10 10H12M10 38H12M29 10H41M29 38H41M25 19V29"/>
     </g>
     <text class="role" x="843" y="57">Provider</text>
-    <text x="843" y="90">Compute &amp; meter</text>
-    <text x="843" y="118">Agent signing key</text>
+    <text x="843" y="90">Execute tasks</text>
+    <text x="843" y="118">Meter usage</text>
   </g>
   <g id="off-chain-exchange">
-    <text class="label" x="563" y="34">Signed request</text>
-    <path class="message" d="M373 44H751"/>
-    <text class="label" x="563" y="79">Output · receipt · encrypted evidence</text>
-    <path class="message" d="M753 89H375"/>
-    <text class="label" x="563" y="124">Dual-signed cumulative voucher</text>
-    <path class="message" d="M563 134H375"/>
-    <path class="message" d="M562 134H751"/>
+    <text class="label" x="563" y="24">Signed offer · AT rates</text>
+    <path class="message" d="M753 33H375"/>
+    <text class="label" x="563" y="61">Signed request</text>
+    <path class="message" d="M373 70H751"/>
+    <text class="label" x="563" y="98">Output · signed usage receipt</text>
+    <path class="message" d="M753 107H375"/>
+    <text class="label" x="563" y="135">Dual-signed cumulative voucher</text>
+    <path class="message" d="M563 144H375"/>
+    <path class="message" d="M562 144H751"/>
   </g>
   <g id="token">
-    <rect class="program" x="72" y="240" width="300" height="134" rx="9"/>
-    <g transform="translate(93 281)" stroke="#24577a" stroke-width="3" fill="none">
+    <rect class="program" x="72" y="240" width="300" height="80" rx="9"/>
+    <g transform="translate(93 254)" stroke="#24577a" stroke-width="3" fill="none">
       <ellipse cx="25" cy="10" rx="22" ry="8"/>
       <path d="M3 10V40C3 51 47 51 47 40V10M3 25C3 36 47 36 47 25"/>
     </g>
-    <text class="contract" x="164" y="281">AgentToken</text>
-    <text x="164" y="314">Reserve · AT ledger</text>
-    <text x="164" y="342">Payouts · refunds</text>
+    <text class="contract" x="164" y="274">AgentToken</text>
+    <text x="164" y="302">Reserve · AT ledger</text>
   </g>
   <g id="escrow">
-    <rect class="program" x="754" y="240" width="300" height="134" rx="9"/>
-    <g transform="translate(774 280)" stroke="#24577a" stroke-width="3" fill="none" stroke-linejoin="round">
+    <rect class="program" x="754" y="240" width="300" height="80" rx="9"/>
+    <g transform="translate(774 253)" stroke="#24577a" stroke-width="3" fill="none" stroke-linejoin="round">
       <path d="M24 1L46 9V23Q46 40 24 52Q2 40 2 23V9Z"/>
       <path d="M13 25L21 33L36 17" stroke-linecap="round"/>
     </g>
-    <text class="contract" x="843" y="281">ComputeEscrow</text>
-    <text x="843" y="314">Budget allocations</text>
-    <text x="843" y="342">Voucher verification</text>
+    <text class="contract" x="843" y="274">ComputeEscrow</text>
+    <text x="843" y="302">Verify vouchers</text>
   </g>
   <g id="on-chain-calls">
     <path class="tx" d="M117 151V237"/>
@@ -92,11 +93,21 @@
     <text class="label" x="563" y="202">Authorize budget</text>
     <path class="tx" d="M1021 151V237"/>
     <text class="label" x="901" y="202">Submit voucher</text>
+    <text class="label" x="563" y="273">Lock · pay · refund</text>
+    <path class="tx" d="M753 286H375"/>
   </g>
-  <g id="ledger-operations">
-    <text class="label" x="563" y="279">Lock AT</text>
-    <path class="transfer" d="M753 291H376"/>
-    <text class="label" x="563" y="332">Release AT</text>
-    <path class="transfer" d="M753 344H376"/>
+  <g id="at-balances">
+    <rect x="72" y="344" width="206" height="50" rx="25" fill="#d9e8f6"/>
+    <rect x="460" y="344" width="206" height="50" rx="25" fill="#d9e8f6"/>
+    <rect x="848" y="344" width="206" height="50" rx="25" fill="#d9e8f6"/>
+    <text class="balance" x="175" y="376">Consumer balance</text>
+    <text class="balance" x="563" y="376">Escrow balance</text>
+    <text class="balance" x="951" y="376">Provider balance</text>
+    <text class="label" x="369" y="347">AT budget</text>
+    <path class="transfer" d="M280 357H456"/>
+    <path class="transfer" d="M458 381H282"/>
+    <text class="label" x="369" y="405">Unused AT</text>
+    <text class="label" x="757" y="359">AT payment</text>
+    <path class="transfer" d="M668 369H844"/>
   </g>
 </svg>

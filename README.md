@@ -2,7 +2,7 @@
 
 **A Blockchain-Based Protocol for Auditable Compute Metering and Settlement**
 
-Youwei Huang · Independent Researcher · Working draft v0.11 · December 26, 2026
+Youwei Huang · [My AI World](https://buildaiworld.github.io/) · v0.12
 
 [Read the paper (PDF)](agent-token.pdf) · [LaTeX source](agent-token.tex) · [Research notes](docs/README.md)
 
@@ -24,18 +24,18 @@ The paper presents a protocol design. Implementation and measurements are future
 
 ## Build the paper
 
-Use TeX Live with pdfLaTeX, TikZ, `listings`, `needspace`, `titlesec` and `xurl`. Run twice from the repository root to resolve figure, listing and equation references.
+Use TeX Live with pdfLaTeX, TikZ, `booktabs`, `tabularx`, `listings`, `needspace`, `titlesec`, `xspace` and `xurl`. Run twice from the repository root to resolve figure, listing and equation references.
 
 ```sh
 pdflatex -halt-on-error agent-token.tex
 pdflatex -halt-on-error agent-token.tex
 ```
 
-The [source](agent-token.tex) includes the bibliography, manuscript metadata, terminology macros and shared TikZ styles. Both external figures include ready-to-use PDFs. Building the paper requires no game repositories or SVG conversion.
+The [source](agent-token.tex) includes the bibliography, manuscript metadata, terminology macros and shared TikZ styles. The diagrams and the [project logo](figures/my-ai-world-logo.pdf) are included as vector PDFs. The logo comes from the [official My AI World artwork](https://github.com/BuildAIWorld/assets/blob/57fc490c51bf7526059b306c519c98f08a60f4ef/system/static/logo.svg). Building the paper requires no game repositories or SVG conversion.
 
 | Figure | Editable source | Paper artwork |
 | --- | --- | --- |
-| 1. Service and settlement architecture | [SVG](figures/agent-token-architecture.svg) | [PDF](figures/agent-token-architecture.pdf) |
+| 1. Agent Token economic model | [SVG](figures/agent-token-architecture.svg) | [PDF](figures/agent-token-architecture.pdf) |
 | 7. Dual-rate metering and settlement | [SVG](figures/agent-token-dual-rate.svg) | [PDF](figures/agent-token-dual-rate.pdf) |
 
 After editing an SVG, regenerate its PDF with CairoSVG and Cairo before rebuilding the paper. Use Helvetica Neue or DejaVu Sans and check the receipt and root subscripts in Figure 7 after conversion.
