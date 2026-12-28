@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="420" viewBox="0 0 1080 420" role="img" aria-labelledby="title desc">
   <title id="title">Agent Token economic model</title>
-  <desc id="desc">The Provider quotes rates in AT and returns metered results with signed receipts. The Consumer and Provider sign a cumulative voucher. ComputeEscrow directs AgentToken to lock the Consumer's budget, pay the Provider the outstanding charge and refund unused AT to the Consumer at closure.</desc>
+  <desc id="desc">The Provider quotes rates in AT and returns metered results with signed receipts. The Provider signs the cumulative bill and sends the Consumer a copy for audit. ComputeEscrow directs AgentToken to lock the Consumer's budget, pay the Provider the outstanding charge and refund unused AT to the Consumer at closure.</desc>
   <defs>
     <marker id="service" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M0 0 L12 6 0 12Z" fill="#14675f"/>
@@ -43,7 +43,7 @@
     </g>
     <text class="role" x="164" y="57">Consumer</text>
     <text x="164" y="90">Set AT budget</text>
-    <text x="164" y="118">Check charges</text>
+    <text x="164" y="118">Audit charges</text>
   </g>
   <g id="provider">
     <rect class="actor" x="754" y="16" width="300" height="134" rx="9"/>
@@ -63,9 +63,8 @@
     <path class="message" d="M373 70H751"/>
     <text class="label" x="563" y="98">Output · signed usage receipt</text>
     <path class="message" d="M753 107H375"/>
-    <text class="label" x="563" y="135">Dual-signed cumulative voucher</text>
-    <path class="message" d="M563 144H375"/>
-    <path class="message" d="M562 144H751"/>
+    <text class="label" x="563" y="135">Signed bill · audit records</text>
+    <path class="message" d="M753 144H375"/>
   </g>
   <g id="token">
     <rect class="program" x="72" y="240" width="300" height="80" rx="9"/>
@@ -83,7 +82,7 @@
       <path d="M13 25L21 33L36 17" stroke-linecap="round"/>
     </g>
     <text class="contract" x="843" y="274">ComputeEscrow</text>
-    <text x="843" y="302">Verify vouchers</text>
+    <text x="843" y="302">Verify provider bill</text>
   </g>
   <g id="on-chain-calls">
     <path class="tx" d="M117 151V237"/>
@@ -92,7 +91,7 @@
     <rect x="463" y="178" width="200" height="34" fill="white"/>
     <text class="label" x="563" y="202">Authorize budget</text>
     <path class="tx" d="M1021 151V237"/>
-    <text class="label" x="901" y="202">Submit voucher</text>
+    <text class="label" x="901" y="202">Submit signed bill</text>
     <text class="label" x="563" y="273">Lock · pay · refund</text>
     <path class="tx" d="M753 286H375"/>
   </g>

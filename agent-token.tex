@@ -125,13 +125,16 @@
   \hspace{4pt}\textcolor{ledger}{\gamename}}\par
 \end{center}
 \begin{abstract}
-Compute services consumed by blockchain agents present a mismatch between the frequency of service interactions and the capacity of blockchain networks. A single conversational task may involve numerous model calls, streamed outputs, tool executions, and dynamically priced computational resources. Can compute trading become a native feature of decentralized applications (dApps)?
-We propose \tokenname, an asset-backed compute token and settlement protocol for decentralized AI systems.
-The economic model defines two roles, Compute \consumer{}s and Compute \provider{}s.
-\consumer{}s acquire \tokennames{} (\AT) and allocate budgets to \provider{}s, while \provider{}s supply computational services and charge according to measured usage.
-The protocol relies on two core smart contracts. \tokencontract{} governs token issuance and redemption, while \escrowcontract{} manages budget authorization, payment settlement, and the return of unused tokens.
-By separating off-chain computation from on-chain settlement, the protocol enables heterogeneous AI services to be metered and traded in a common unit of account.
-\consumer{}s and \provider{}s jointly sign cumulative payment vouchers, allowing multiple service requests to be settled in a single on-chain transaction.
+Compute services consumed by blockchain agents present a mismatch between the frequency of service interactions and the capacity of blockchain networks.
+A single conversational task may involve numerous model calls, streamed outputs, tool executions, and dynamically priced computational resources.
+Can we enable auditable compute trading in decentralized applications (dApps)?
+We propose an economic model for decentralized compute trading and define \tokenname{} (\AT) as the common unit of account and settlement asset for heterogeneous computational services.
+The model defines two roles, Compute \consumer{}s and Compute \provider{}s.
+\consumer{}s acquire \AT{} and authorize \provider{}s to charge against predefined budgets.
+\provider{}s independently set their rates and calculate fees based on measured usage.
+Two core smart contracts implement the settlement protocol.
+\tokencontract{} governs \AT{} issuance and redemption, while \escrowcontract{} locks authorized budgets, settles charges, and returns unused funds.
+\provider{}s execute tasks and meter usage off chain, then submit signed cumulative bills to settle each batch of requests in a single on-chain transaction.
 Context commitments and a Merkle tree of signed receipts enable consumers to audit settled charges without disclosing private conversations on chain.
 To validate the feasibility of this economic model, we present a case study of \gamename{}, a blockchain game built on \chainname.
 Players chat with AI agents to create in-game assets (\eg, houses, furniture, vehicles, and custom avatars) and pay for the agents' services in \AT.
@@ -141,15 +144,48 @@ Players chat with AI agents to create in-game assets (\eg, houses, furniture, ve
 
 \section{Introduction}
 
-As AI agents acquire the ability to initiate tasks and invoke external services, they become consumers of computation in their own right. Blockchain agents transact under blockchain-based identities and authorized budgets, even when their reasoning and service execution occur off chain. One agent may use a language model, an image generator, a retrieval service, or another agent during one interaction. Each service can have a different pricing model and execution time. Yet the user ultimately needs a common way to authorize, measure, and pay for this work.
+As AI agents acquire the ability to reason, plan, and invoke external tools, humans can directly prompt them to perform complex tasks and produce creative works~\cite{react,toolformer}.
+More complex tasks also typically entail greater consumption of computational resources.
+This raises the question of how to pay for computation and how to assign and transfer rights to the economic value it generates.
+Since the introduction of Bitcoin~\cite{bitcoin}, blockchain technology has provided a decentralized infrastructure for recording transactions and transferring value without relying on trusted intermediaries.
+Ethereum~\cite{ethwhite,yellow} further extended this capability through programmable smart contracts, enabling the creation, ownership, and exchange of digital assets.
+Recent efforts have explored the integration of AI models and agents into decentralized applications (dApps) for autonomous trading~\cite{omenstrat}, digital asset creation~\cite{yu2026botto}, and decentralized multi-agent collaboration~\cite{decoagent}.
+Yet a fundamental disparity exists between the computational demands of AI systems and the processing capacity of blockchain networks.
+Recording and verifying frequent AI interactions on chain would incur substantial overhead and potentially compromise the privacy of conversational context.
+Can we establish an economic model for the verifiable exchange of computational resources within a decentralized ecosystem?
 
-Bitcoin established a decentralized payment ledger \cite{bitcoin}. Earlier, Szabo introduced smart contracts as a means of encoding and enforcing contractual relationships through networked software \cite{szabo}. Ethereum extended blockchain-based value transfer to programmable agreements \cite{ethwhite}, formalizing transactions and contract execution as state transitions in Wood's Yellow Paper \cite{yellow}. A blockchain can thus enforce a payment authorization without relying on a provider's private billing database. It need not, however, process a transaction for every operation. The cost and confirmation delay of doing so are poorly matched to workloads in which output is streamed or the final cost is not known before execution. Payment channels have long separated frequent transfers from infrequent ledger updates \cite{lightning}; existing application payment schemes also support escrowed cumulative authorization \cite{x402}.
+Language models tokenize text to represent inputs and outputs, and the number of tokens processed provides a natural measure of computational usage.
+On a blockchain, tokens can represent economic value and facilitate its exchange.
+We propose \tokenname{} (\AT), an asset-backed compute token, and build an economic model around it for verifiable compute trading in decentralized applications.
+We refer to this approach as \emph{tokenized computing}, in which heterogeneous computational services can be metered in their respective units, priced and settled in \AT.
 
-Language models tokenize text to represent inputs and outputs. Blockchain systems can use tokens to represent economic value. We use \emph{compute tokenization} to mean denominating budgets and charges for computational services in a common settlement token. In this model of \emph{tokenized computing}, model tokens are one measure of usage, while \AT{} is the unit of settlement. How much service one \AT{} buys depends on the provider's tariff.
+Figure~\ref{fig:architecture} illustrates how the two economic roles interact.
+A Compute \consumer{} selects a service and authorizes a budget in \AT.
+A Compute \provider{} quotes the rates, executes the task off chain and meters the resources it consumes.
+Two smart contracts enforce the terms of payment.
+\tokencontract{} manages the reserve, issues and redeems \AT{}, and records balances.
+\escrowcontract{} locks a separate budget for each service allocation and governs payments and refunds.
 
-We propose a settlement layer for independently operated services, from a single inference endpoint to an agent that combines models and tools. A consumer funds separate budgets and settles accepted charges through compact signed records. Contracts coordinate payment while each provider controls its own execution environment.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/agent-token-architecture.pdf}
+\caption{\tokenname{} economic model. Thin solid arrows show off-chain exchanges. Dashed arrows show contract calls, including the \provider's submission of a signed bill. Thick arrows trace \AT{} from the \consumer{} into escrow, then to the \provider{} for billed charges or back to the \consumer{} for unused funds.}
+\label{fig:architecture}
+\end{figure}
 
-Three questions guide the design: how can different providers price heterogeneous computation in a common denomination; how can a consumer audit a bill without publishing private interactions; and how can either party limit its exposure when the other stops cooperating? The proposal addresses accounting and evidence binding. It does not make the stronger claim that a blockchain can infer whether arbitrary off-chain computation was performed correctly.
+For each completed request, the \provider{} returns the output and a signed receipt detailing usage and charges.
+The \provider{} periodically signs and submits a cumulative bill against the authorized budget.
+\escrowcontract{} verifies the \provider's signature and checks the bill against the allocation.
+It instructs \tokencontract{} to pay only the difference between the cumulative charge and the amount already paid.
+A single on-chain transaction can thus settle a conversation spanning many requests, even while the \consumer{} is offline.
+After the claim period expires, the \consumer{} recovers any unused \AT{} when the allocation is finalized.
+
+To audit a charge, the consumer must be able to identify the interaction that gave rise to it.
+A context commitment binds the conversation and delivered output to the provider's signed receipt.
+Each cumulative bill commits to an ordered sequence of receipts through a Merkle root recorded on chain at settlement.
+With the retained records, the consumer can check an individual charge or reconstruct the entire bill without publishing the conversation.
+This evidence identifies what the provider billed but cannot independently establish how it performed the computation.
+\FloatBarrier
 
 \section{\tokenname{} and participants}
 
@@ -161,9 +197,9 @@ The protocol distinguishes two economic roles and three logical account classes.
 
 \begin{description}
 \setlength{\itemsep}{1pt}
-\item[Compute \consumer{} (\consumer).] The purchaser of computation. Its \consumeraccount{} controls purchased \AT, authorizes allocations and receives unused \AT. In the baseline, a human-controlled wallet signs both the allocation authorization and each cumulative settlement voucher. The \consumer{} client automatically signs requests using a scoped, expiring session key, but does not hold the wallet's signing key or have authority to sign settlement vouchers.
+\item[Compute \consumer{} (\consumer).] The purchaser of computation. Its \consumeraccount{} controls purchased \AT, authorizes allocations and receives unused \AT. The wallet authorizes a bounded allocation for a specific provider. The consumer can audit subsequent charges without having to countersign them. The \consumer{} client automatically signs requests using a scoped, expiring session key, but does not hold the wallet's signing key or have authority to sign settlement vouchers.
 \item[Compute \provider{} (\provider).] The supplier of computational services. Its \provideraccount{} is bound to the service, payout address and registered agent signing key. The provider's runtime signs service receipts and vouchers on behalf of the model agent. The signing key is managed by a dedicated signing component, preferably backed by protected key storage, and is not embedded in source code or exposed in the model context.
-\item[\contractaccount.] The on-chain program address controlling token or escrow state. The two deployed contracts have distinct addresses. The target escrow verifies the parties' signatures and executes authorized state transitions; it supplies no third private-key signature and is not an economic counterparty.
+\item[\contractaccount.] The on-chain program address controlling token or escrow state. The two deployed contracts have distinct addresses. The escrow checks the consumer's authority when the allocation opens and the provider's signature when a bill is submitted. Neither contract is an economic counterparty.
 \end{description}
 
 A signature demonstrates authorization under a registered key, not human presence, model integrity or correct execution. Wallet, temporary session, service signing and consumer encryption keys are separate authorities. A transaction may be relayed without granting the relayer approval or payout rights.
@@ -191,35 +227,18 @@ Request & $Q_i,\mathit{id}_i,\ell_i$ & Immutable body, random identifier and cha
 Pricing & $\boldsymbol{\pi}_{p,g,v},\mathbf x_i$ & Unit rates and metered usage \\
  & $f_i,m_i,c_i$ & Fixed fee, separate charge and total request charge \\
 Receipt & $r_i,\eta_i,h_i$ & Receipt body, provider signature and tree leaf \\
-Voucher & $k,R_{a,k},C_{a,k}$ & Accepted prefix length, root and cumulative charge \\
+Voucher & $k,R_{a,k},C_{a,k}$ & Billed prefix length, root and cumulative charge \\
  & $V_{a,k},\Delta_a$ & Voucher and incremental payment \\
 \addlinespace
-Exposure & $U,A,J,W$ & Delivered charges, jointly signed amount, pending requests and exposure limit \\
-Batching & $N,b,T$ & Accepted request count, batch size and transaction count \\
+Reservations & $U,J$ & Cumulative billed charges and pending requests \\
+Batching & $N,b,T$ & Billed request count, batch size and transaction count \\
 \bottomrule
 \end{tabularx}
 \end{table}
 \FloatBarrier
 \section{Architecture}
 
-Figure~\ref{fig:architecture} illustrates the \tokenname{} economic model for one allocation. \tokencontract{} manages issuance and redemption. \escrowcontract{} governs budgets and settlement.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\linewidth]{figures/agent-token-architecture.pdf}
-\caption{\tokenname{} economic model. Thin solid arrows show off-chain exchanges. Dashed arrows show contract calls, here with the \provider{} submitting the voucher. Thick arrows trace \AT{} from the \consumer{} into escrow, then to the \provider{} for approved charges or back to the \consumer{} for unused funds.}
-\label{fig:architecture}
-\end{figure}
-
-\noindent\textbf{\consumer{} flow.} The wallet funds an allocation and authorizes a short-lived request key. The client sends requests over an encrypted channel and checks outputs, receipts and charges before the wallet signs a cumulative bill.
-
-\noindent\textbf{\provider{} flow.} The provider registers its signing key, publishes a signed offer and checks the funded budget. It executes requests off chain, meters usage and returns signed receipts and encrypted records. It co-signs the bill and may submit it for payment.
-
-\noindent\textbf{Contract flow.} \escrowcontract{} verifies both signatures and instructs \tokencontract{} to pay only the outstanding amount. Finalization returns unused funds to the consumer. Either party can redeem free \AT.
-
-\emph{Metering} measures usage, \emph{billing} prices it, and \emph{settlement} transfers the accepted payment. The ledger records commitments and payment metadata while conversations remain off chain.
-
-\FloatBarrier
+Figure~\ref{fig:architecture} shows how a single budget moves through the two contracts. We now consider how those contracts manage concurrent allocations across multiple consumers and providers.
 \subsection{One escrow, many authorizations}
 
 A single escrow contract manages isolated allocations rather than deploying a new contract per provider. Each allocation has a unique identifier $a$, owner $u$, payee $p$, authorized service set $\mathcal D_a$, \AT{} budget $d_a$, pricing commitment, authorized \consumer{} and \provider{} signing identities, and expiration. A provider-wide scope can include an explicitly specified set of services; a narrower scope can name one model. The provider may not spend one consumer's allocation to satisfy a different consumer's bill.
@@ -248,7 +267,7 @@ For example, consumer A locks \amountAT{999,999} for provider B and \amountAT{20
 \node[lab,anchor=south west] at ($(pb.north west)+(0,0.01)$) {B pool};
 \node[lab,anchor=north west] at ($(pc.south west)+(0,-0.01)$) {C pool};
 \end{tikzpicture}
-\caption{Independent authorizations in a shared contract. The arrows to providers indicate the permitted destination of accepted payments, not ownership of locked funds.}
+\caption{Independent authorizations in a shared contract. Each arrow identifies the permitted recipient of payments from a separately funded allocation.}
 \label{fig:allocations}
 \end{figure}
 
@@ -274,14 +293,18 @@ The transaction layer is \escrowcontract. The \provideraccount{} registers the a
     verify agent key binding to caller; record provider
   authorize(provider, scope, d, terms, expiry):
     require consumer authorization; lock d AT via AgentToken
-    create allocation with pinned signers, terms and payee
-  settle(a, V, sig_consumer, sig_agent):
-    verify both signatures, target, terms, sequence, deadline
+    create allocation with pinned provider key, terms and payee
+  settle(a, V, sig_provider):
+    verify pinned provider signature, domain, parties and terms
+    require V.allocation == a and V.root present
+    check voucher deadline and active or claimable state
     require V.k > sequence[a] and paid[a] <= V.total_AT <= budget[a]
-    transfer V.total_AT - paid[a] AT to fixed provider
+    payment_delta = V.total_AT - paid[a]
+    transfer payment_delta AT to fixed provider
     set paid[a] = V.total_AT and sequence[a] = V.k
-  request_close(a): require allocation party; start claim window
-  finalize_close(a): after deadline, return unspent AT to owner
+    emit settlement(a, V.k, V.root, V.total_AT, payment_delta)
+  request_close(a): require party; start claim window only once
+  finalize_close(a): after deadline, close once and refund owner
 \end{lstlisting}
 
 The pseudocode in Listings~\ref{lst:token} and~\ref{lst:escrow} specifies logical atomic transitions, not deployable code. Only a designated escrow can call lock or release; locks also require the owner's unconsumed allowance. Payouts and refunds arise solely from valid escrow state transitions. On systems with asynchronous contract calls, pending transfers must retain their obligations and use unique operation identifiers until confirmation; retries must not execute a transfer twice. The escrow must not redeem locked \AT. Multi-asset exchange and dispute-resolver contracts are outside the baseline.
@@ -289,7 +312,7 @@ The pseudocode in Listings~\ref{lst:token} and~\ref{lst:escrow} specifies logica
 \Needspace{22\baselineskip}
 \section{Protocol}
 
-The protocol has four distinct stages: authorization and authentication (Figure~\ref{fig:auth}), single compute requests (Figure~\ref{fig:request}), settlement (Figure~\ref{fig:settlement}), and exit (Figure~\ref{fig:exit}). The first establishes a budget and a request-signing session. The second is a high-frequency off-chain exchange; the third transfers accepted payments on chain; the fourth terminates the allocation and releases its remainder. A session may expire or be renewed without closing its allocation.
+The protocol has four distinct stages: authorization and authentication (Figure~\ref{fig:auth}), single compute requests (Figure~\ref{fig:request}), settlement (Figure~\ref{fig:settlement}), and exit (Figure~\ref{fig:exit}). The first establishes a budget and a request-signing session. The second is a high-frequency off-chain exchange; the third settles provider bills on chain; the fourth terminates the allocation and releases its remainder. A session may expire or be renewed without closing its allocation.
 
 \subsection{Authorization and authentication}
 
@@ -300,7 +323,7 @@ To avoid a wallet approval for every request, the \consumer{} client generates a
  \label{eq:session}
  \mathcal S=\Enc(\text{auth domain},a,u,p,pk_s,\mathcal D_s,b_s,\nu,t_{\rm exp}).
 \end{equation}
-The session covers services $\mathcal D_s\subseteq\mathcal D_a$ up to a limit $b_s$ within the funded budget. It expires at $t_{\rm exp}$, no later than the allocation itself. The domain identifies the protocol version, chain, target contracts and service endpoint. The \provider{} verifies the signature using the \consumer{} wallet identity, checks ownership and the current confirmed allocation, consumes the challenge, and records the session identifier $s=\Hash(\mathcal S)$. A challenge must be bound to this authentication attempt and cannot be used again. The certificate is restricted to requesting computation; it cannot authorize settlement, redemption or token transfers. Multiple sessions share the same allocation's budget and aggregate exposure limit. Session lifetimes and limits are configurable (\eg, one hour); authenticated logout revokes that session, while renewal requires a new wallet authorization. The design follows established wallet authentication and key-bound request principles \cite{siwe,dpop} without assuming an EVM-specific encoding on every chain.
+The session covers services $\mathcal D_s\subseteq\mathcal D_a$ up to a limit $b_s$ within the funded budget. It expires at $t_{\rm exp}$, no later than the allocation itself. The domain identifies the protocol version, chain, target contracts and service endpoint. The \provider{} verifies the signature using the \consumer{} wallet identity, checks ownership and the current confirmed allocation, consumes the challenge, and records the session identifier $s=\Hash(\mathcal S)$. A challenge must be bound to this authentication attempt and cannot be used again. The certificate is restricted to requesting computation; it cannot authorize settlement, redemption or token transfers. Multiple sessions share the same allocation's budget and outstanding reservations. Session lifetimes and limits are configurable (\eg, one hour); authenticated logout revokes that session, while renewal requires a new wallet authorization. The design follows established wallet authentication and key-bound request principles \cite{siwe,dpop} without assuming an EVM-specific encoding on every chain.
 
 \begin{figure}[!htbp]
 \centering
@@ -327,9 +350,9 @@ For each logical request indexed by $i$, the client constructs an immutable requ
  \label{eq:request}
  \sigma_i=\Sign(sk_s,\Enc(\text{request domain},Q_i,\tau_i)).
 \end{equation}
-This signature binds the intended endpoint and operation as well as the computational content and cap. Each request is sent over an authenticated encrypted channel, not as an on-chain transaction. Timing alone is not an authentication challenge: a captured signature could otherwise be replayed within the allowed interval, or applied to different unsigned content. The timestamp limits freshness, while the unique request identifier and signed payload prevent duplicate charging and content substitution \cite{httpsig}.
+This signature binds the intended endpoint and operation as well as the computational content and cap. Each request is sent over an authenticated encrypted channel, not as an on-chain transaction. Timing alone is not an authentication challenge: a captured signature could otherwise be replayed within the allowed interval, or applied to different unsigned content. The timestamp limits freshness, while the unique request identifier and signed payload allow duplicate requests and content substitution to be detected \cite{httpsig}.
 
-The \provider{} validates the certificate, session signature, key scope, expiry and revocation status; checks the timestamp against a bounded past and future clock tolerance (\eg, a 30-second freshness window as an initial parameter); confirms that the allocation still permits service; and atomically reserves the request maximum against the remaining budget, session limit and aggregate exposure window. It keeps a durable, shared request-ID ledger across workers. A duplicate request with the same immutable body resumes or returns its recorded result without an additional charge; conflicting reuse of the identifier is rejected. A retry may refresh its timestamp and signature without changing the logical request. Expired sessions or stale chain state cannot authorize new work; the \provider{} must resynchronize before admitting requests. These checks are local except for synchronization with confirmed contract state.
+The \provider{} validates the certificate, session signature, key scope, expiry and revocation status; checks the timestamp against a bounded past and future clock tolerance (\eg, a 30-second freshness window as an initial parameter); confirms that the allocation still permits service; and atomically reserves the request maximum against the remaining allocation budget and session limit across all workers. It keeps a durable, shared request-ID ledger across workers. A duplicate request with the same immutable body resumes or returns its recorded result without an additional charge; conflicting reuse of the identifier is rejected. A retry may refresh its timestamp and signature without changing the logical request. Expired sessions or stale chain state cannot authorize new work; the \provider{} must resynchronize before admitting requests. These checks are local except for synchronization with confirmed contract state.
 
 The \provider{} executes accepted computation, streams or returns its output, replaces the reservation with actual billable usage, and produces one signed context receipt for each completed logical request, including billable partial or failed outcomes according to the offer. It returns the receipt and encrypted evidence to the \consumer, which validates and retains them. The \provider's signature authenticates the reported receipt but does not alone establish correct execution. No wallet popup and no token transfer are required in this stage.
 
@@ -353,27 +376,27 @@ The \provider{} executes accepted computation, streams or returns its output, re
 \Needspace{11\baselineskip}
 \subsection{Settlement}
 
-After a bounded interval, the \provider{} proposes a cumulative voucher over accepted receipts. The \consumer{} verifies request identities, signed context receipts, decrypted records, tariffs, Merkle root and cumulative charge against its own log. It signs the voucher with its wallet, not its session key; the \provider{} agent signs the same structured voucher. Either party or a relayer may submit the dual-signed voucher before its claim deadline. \escrowcontract{} verifies both signatures, scope, sequence and amount; \tokencontract{} transfers only the incremental accepted \AT{} payment. Each party retains the voucher. An earlier or identical sequence cannot yield another transfer. The receipt signatures themselves do not authorize settlement. Receipt data remain off chain, while the cumulative root and financial metadata are recorded on chain.
+The \provider{} periodically signs a cumulative bill, called a \emph{settlement voucher}, covering the ordered receipts for one allocation. It makes the voucher and audit materials available to the \consumer{} and submits the voucher directly or through a relayer. The consumer need not be online. The escrow verifies the registered provider signature, allocation, scope, pricing commitment, sequence, deadline and amount. It records the root, cumulative charge and payment delta for each settlement. The token contract transfers only the delta to the fixed payee. Earlier or repeated sequences cannot trigger another payment. A signed receipt alone cannot trigger payment. The receipts and private records remain off chain for subsequent verification.
 
 \begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm]
 \participants{-4.14}
-\msg{-1}{p}{u}{Cumulative bill / Merkle root}
-\msg{-1.58}{u}{p}{Verify / wallet-signed voucher}
-\msg{-2.16}{p}{e}{Dual-signed voucher}
-\msg{-2.74}{e}{t}{Verify / pay delta}
-\msg{-3.32}{t}{p}{\AT{} payout to \provider}
-\msg{-3.9}{e}{u}{Confirmed settlement / root}
+\msg{-1}{p}{u}{Bill and audit records}
+\msg{-1.58}{p}{e}{Provider-signed voucher with root}
+\msg{-2.16}{e}{t}{Verify claim / pay delta}
+\msg{-2.74}{t}{p}{\AT{} payout to \provider}
+\msg{-3.32}{u}{e}{Read settlement history}
+\msg{-3.9}{e}{u}{Root, total and payment delta}
 \end{tikzpicture}
-\caption{Batch settlement is independent of individual compute requests. Two financial signers authorize the cumulative bill; the contracts settle the incremental payment.}
+\caption{Batch settlement. The \provider{} claims payment against the preauthorized budget. The \consumer{} can retrieve the recorded settlement and audit it later.}
 \label{fig:settlement}
 \end{figure}
 
 \Needspace{12\baselineskip}
 \subsection{Exit}
 
-Logging out or expiring a request-signing session prevents further requests under that certificate; it neither refunds the allocation nor invalidates previously accepted vouchers. To exit an allocation, either party requests closure, or the allocation expires. All its sessions cease admitting new requests. The escrow opens a fixed claim grace period during which valid outstanding vouchers, including a jointly approved final bill, may be submitted. After the deadline, permissionless finalization releases the remaining \AT{} to the \consumer. Neither party can unilaterally extend the deadline. Either party may separately redeem its free \AT{} for the backing asset. The contract cannot infer the time of disputed execution from a claimed timestamp; payment remains conditional on the valid financial signatures and the claim window.
+Logging out or letting a session expire stops new requests under that certificate. The allocation remains funded. Either party can request closure, and expiry triggers the same transition. All sessions then stop admitting requests. During a fixed claim period, the \provider{} can submit a final signed bill for prior service. The escrow checks deadlines against its own state. It cannot infer when private computation took place from a claimed timestamp. Neither party can extend the period. Once it ends, anyone can finalize the allocation and return the unspent \AT{} to the \consumer. Either party may separately redeem its free \AT{} for the backing asset.
 
 \begin{figure}[!htbp]
 \centering
@@ -388,7 +411,7 @@ Logging out or expiring a request-signing session prevents further requests unde
 \msg{-3.7}{e}{t}{Release remainder}
 \msg{-4.28}{t}{u}{Return unused \AT}
 \end{tikzpicture}
-\caption{Allocation exit. Closure stops new work but preserves the claim window for accepted bills. Unused \AT{} are returned only after the deadline.}
+\caption{Allocation exit. Closure stops new work but preserves the claim window for outstanding bills. Unused \AT{} are returned only after the deadline.}
 \label{fig:exit}
 \end{figure}
 
@@ -427,7 +450,7 @@ For a language model, the vector could contain noncached input tokens, cached in
 
 For example, one service request may call a model twice and a tool once. At rates of 2 and 8 AT per thousand input and output tokens, respectively, 2,000 input tokens and 500 output tokens cost \amountAT{8}. A separate \amountAT{3} tool fee brings the bill to \amountAT{11}. The unused part of a \amountAT{12} reservation becomes available again. Retrying the same request adds no second charge.
 
-For allocation $a$, let $i_1,\ldots,i_k$ index the requests in the agreed receipt order. The position $j$ of a receipt is distinct from the random identifier $\mathit{id}_{i_j}$ of its request. Let $C_{a,k}=\sum_{j=1}^{k}c_{i_j}$ be the cumulative accepted charge and $P_a$ the amount already paid. For a qualifying voucher,
+For allocation $a$, let $i_1,\ldots,i_k$ index the requests in the committed receipt order. The position $j$ of a receipt is distinct from the random identifier $\mathit{id}_{i_j}$ of its request. Let $C_{a,k}=\sum_{j=1}^{k}c_{i_j}$ be the cumulative charge reported by the provider and $P_a$ the amount already paid. For a qualifying voucher,
 \begin{equation}
  \label{eq:payment}
  \Delta_a=C_{a,k}-P_a,\qquad 0\leq P_a\leq C_{a,k}\leq d_a.
@@ -440,7 +463,7 @@ Providers set their own prices. The \AT{} economic model supports compute transa
 \section{Context receipts and verification}
 
 \subsection{Context commitments}
-A context commitment is a salted hash, $\gamma_i=\Hash(\texttt{ctx}\Vert \rho_i\Vert\Enc(M_i))$, where $M_i$ is the ordered message context and delivered output and $\rho_i$ a random salt shared with the consumer. To audit a past charge, the consumer recomputes $\gamma_i$ from the retained record and salt, compares it with the commitment in the provider's signed receipt, and checks that receipt against the root recorded at settlement. This links the disclosed context to the accepted bill. It cannot establish that the provider used precisely that context internally or that the output was correct.
+A context commitment is a salted hash, $\gamma_i=\Hash(\texttt{ctx}\Vert \rho_i\Vert\Enc(M_i))$, where $M_i$ is the ordered message context and delivered output and $\rho_i$ a random salt shared with the consumer. To audit a past charge, the consumer recomputes $\gamma_i$ from the retained record and salt, compares it with the commitment in the provider's signed receipt, and checks that receipt against the root recorded at settlement. This links the disclosed context to the settled bill. It cannot establish that the provider used precisely that context internally or that the output was correct.
 
 \subsection{Signed compute receipts}
 A \emph{context receipt} for request $i$ contains allocation and request identifiers, message order, service and offer versions, usage records, timing metadata, completion status, context commitments and charge $c_i$. The \provider{} automatically signs a receipt body for each completed logical request using its registered runtime key; the body binds the authenticated request digest and identifier, user-visible context, supplied outputs and execution metadata. Internal provider details not disclosed to consumers are explicitly marked as provider-reported rather than independently observed. A receipt does not certify correctness merely by declaring a model name.
@@ -455,29 +478,29 @@ Using a collision-resistant hash and distinct leaf and node domains,
  h_i=\Hash(\texttt{leaf}\Vert\lambda_i\Vert\Enc(r_i,\eta_i)),\qquad
  R_{a,k}=\MR(h_{i_1},\ldots,h_{i_k}).
 \end{equation}
-The ordered tree commits to the accepted signed context-receipt sequence, including signatures. Consumers verify each receipt against the original signed request before accepting a voucher. Its root is included in the settlement voucher and anchored on chain when that voucher is redeemed (message anchoring). A Merkle proof permits verification of one included record without disclosing every other record \cite{merkle}. It does not prove that the set contains all interactions; the consumer must compare it against its own request log, and check append-only continuity when signing subsequent roots.
+The ordered tree commits to the sequence of signed context receipts, including their signatures. Consumers verify each receipt against the original signed request. The root is included in the settlement voucher and anchored on chain when that voucher is redeemed (message anchoring). A Merkle proof permits verification of one included record without disclosing every other record \cite{merkle}. It does not prove that the set contains all interactions. To check completeness and append-only continuity, the consumer compares the sequence with its own request log and previously anchored prefixes.
 
 \subsection{Cumulative settlement vouchers}
-The prefix length $k$ serves as the voucher sequence number for allocation $a$. The escrow starts with zero paid and sequence zero. It accepts only a larger sequence, as shown in Listing~\ref{lst:escrow}. A voucher covering eight receipts can follow one covering four, even if no intermediate voucher was submitted. The cumulative voucher binds a protocol version, chain and contract identity, allocation identifier, parties, pricing commitment, sequence $k$, root $R_{a,k}$, accepted cumulative amount $C_{a,k}$ and claim deadline:
+The prefix length $k$ serves as the voucher sequence number for allocation $a$. The escrow starts with zero paid and sequence zero. It accepts only a larger sequence, as shown in Listing~\ref{lst:escrow}. A voucher covering eight receipts can follow one covering four, even if no intermediate voucher was submitted. The cumulative voucher binds a protocol version, chain and contract identity, allocation identifier, parties, pricing commitment, sequence $k$, root $R_{a,k}$, reported cumulative amount $C_{a,k}$ and claim deadline:
 \begin{equation}
  \label{eq:voucher}
  V_{a,k}=\Enc(\text{domain},a,u,p,\text{terms},k,R_{a,k},C_{a,k},t).
 \end{equation}
-Both signers produce signatures over the same structured message: $\sigma_u=\Sign(sk_u,V_{a,k})$ from the \consumer{} wallet, and $\sigma_p=\Sign(sk_p,V_{a,k})$ from the \provider{} agent runtime. The target escrow verifies both against the pinned identities and allocation state. The domain identifies the chain, escrow and token contract, so signatures cannot authorize a different target. EVM implementations may use EIP-712 \cite{eip712} and ERC-1271 \cite{erc1271} for contract-wallet authorization; replay protection still requires unique allocation identifiers, sequences and claim deadlines.
+The \provider{} signs the voucher as $\sigma_p=\Sign(sk_p,V_{a,k})$. The escrow verifies this signature against the key pinned to the allocation. A versioned settlement domain binds the chain, escrow and token contract. Only provider claims signed for this domain qualify. EVM implementations may use EIP-712 \cite{eip712} and ERC-1271 \cite{erc1271} for structured messages and contract-wallet signatures. Replay protection also requires unique allocation identifiers, increasing sequences and enforced claim deadlines.
 
 \subsection{Encrypted evidence and verification}
 The provider encrypts transcripts and billing records with a random symmetric key and encapsulates the key for the consumer. HPKE \cite{hpke} provides a standard construction. Authenticated encryption binds the allocation and receipt identifiers as associated data. The consumer's dedicated encryption public key is bound to its account authorization. The provider needs no wallet secrets. Each consumer retains a copy of the evidence. The protocol provides no independent availability guarantee. Payment amounts and identities remain visible on chain, and the executing provider sees the inputs.
 
-Figure~\ref{fig:dual-rate} numbers eight accepted receipts in order ($i_j=j$) for one allocation $a$. FAST and SLOW indicate relative frequencies, not measured latencies. Each box marked SIGNED represents a receipt body $r_i$ and its \provider{} signature $\eta_i$; the corresponding tree leaf is $h_i$. In the figure, $H_{i:j}$ denotes the subtree root over leaves $h_i,\ldots,h_j$, and $R_k$ abbreviates $R_{a,k}$. The first four leaves form $R_4$. Combining $R_4$ with $H_{5:8}$ yields $R_8$, which commits to all eight receipts.
+Figure~\ref{fig:dual-rate} numbers eight billed receipts in order ($i_j=j$) for one allocation $a$. FAST and SLOW indicate relative frequencies, not measured latencies. Each box marked SIGNED represents a receipt body $r_i$ and its \provider{} signature $\eta_i$; the corresponding tree leaf is $h_i$. In the figure, $H_{i:j}$ denotes the subtree root over leaves $h_i,\ldots,h_j$, and $R_k$ abbreviates $R_{a,k}$. The first four leaves form $R_4$. Combining $R_4$ with $H_{5:8}$ yields $R_8$, which commits to all eight receipts.
 
-Before signing a voucher, the \consumer{} recomputes context commitments from decrypted records, checks signed receipts against its log, recomputes the cumulative charge from usage and agreed tariffs, and verifies that the receipt sequence extends the previously accepted one. It reconstructs the root $R'_k$ using the same leaf order and salts and checks that $R'_k=R_k$ for the proposed voucher. After settlement, it checks the finalized root and payment against the voucher and the amount already paid.
+The \consumer{} may audit any settlement on demand, sample individual receipts at random or schedule periodic checks. For a selected receipt it verifies the request and provider signatures, recomputes the context commitment from the decrypted record, checks the usage and charge against the offer, and verifies inclusion against the recorded root. A full audit repeats these checks for all receipts, compares them with the request log, verifies prefix continuity and recomputes the cumulative charge. It reconstructs $R'_k$ using the same leaf order and salts and checks $R'_k=R_{a,k}$. It verifies the signed voucher against the finalized root and total and checks the payment against the amount already paid. Missing evidence leaves the corresponding check unresolved.
 
-The figure labels the two successive values of $\Delta_a$ by settlement number. With no prior payment, the first transfer is \amountAT{$\Delta_1=C_{a,4}$}. Once that payment is confirmed, the second settlement transfers only \amountAT{$\Delta_2=C_{a,8}-C_{a,4}$}. The grouping of four receipts is illustrative: the parties may sign vouchers more often than they submit them on chain.
+The figure labels the two successive values of $\Delta_a$ by settlement number. With no prior payment, the first transfer is \amountAT{$\Delta_1=C_{a,4}$}. Once that payment is confirmed, the second settlement transfers only \amountAT{$\Delta_2=C_{a,8}-C_{a,4}$}. The grouping of four receipts is illustrative. Audit frequency is independent of settlement frequency.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/agent-token-dual-rate.pdf}
-\caption{Dual-rate metering and settlement for one allocation. The \consumer{} verifies the signed receipts, cumulative charge and Merkle root before signing each voucher. On-chain settlement of a dual-signed voucher anchors the cumulative root and pays only the outstanding difference in \AT.}
+\caption{Dual-rate metering and settlement for one allocation. Each provider-signed voucher anchors a cumulative root and pays the outstanding difference in \AT. The \consumer{} can later verify receipts, rebuild the root and reconcile the bill with the payment.}
 \label{fig:dual-rate}
 \end{figure}
 \FloatBarrier
@@ -489,38 +512,38 @@ We assume sound signature, hash and encryption schemes, correct contract executi
 \subsection{Fund safety and termination}
 The reserve invariant in Eq.~\eqref{eq:reserve} is preserved by matching each mint or burn with the corresponding reserve movement. The escrow invariant in Eq.~\eqref{eq:escrow} is preserved because authorization moves free \AT{} into escrow and increases one allocation by the same amount; settlement reduces both the allocation and escrow-held \AT{} by the same payment; closure releases its remaining \AT. These transitions do not change \AT{} supply. A stale voucher cannot increase a payout twice, nor may one allocation draw on another. The argument assumes correct contracts, atomic logical state transitions and blockchain finality; it is not a deployed-contract audit.
 
-Either party can request closure, and either can submit a valid final voucher before the deadline. After the deadline, a permissionless finalization call can release the remaining funds to the owner. An allocation cannot be held hostage forever by a provider refusing to sign. A provider must retain accepted vouchers and submit them before the defined deadline; a relayer is optional. A compromised \consumer{} wallet key or \provider{} agent key threatens its respective signing authority. Budget and lifetime limits constrain claims; revocation stops new service authorizations without arbitrarily invalidating prior accepted vouchers.
+Either party may initiate closure. The provider must submit outstanding vouchers before the claim deadline. After that deadline, anyone can finalize the allocation and release the remaining balance to its owner, even if the provider is unavailable. A session revocation stops new requests under that session but leaves the provider's settlement authority over the funded allocation in place until the claim window ends.
 
 \subsection{Authentication and key isolation}
 
-Session keys must be generated and kept by the client signing component, not exposed to the model, untrusted browser scripts or logs. \provider{} signing should use protected key storage and a restricted signing interface; rotation must not retroactively change keys pinned to accepted allocations. A stolen session key can trigger unwanted computation within its scope and budget but cannot by itself produce the required wallet settlement signature. Prompt injection or a malicious service can still mislead a \consumer{} into signing an inaccurate bill, so the wallet approval must display the \provider, allocation and cumulative charge independently of model-generated text. Revocation, bounded request lifetimes, shared replay state and atomic reservations reduce abuse; they do not eliminate denial-of-service or endpoint compromise. The \provider{} must stop accepting new work if its chain state view is stale. Session revocation has no effect on previously valid financial vouchers.
+Session keys must be generated and kept by the client signing component, isolated from the model, untrusted browser scripts and logs. A stolen session key can trigger billable computation within its scope. The provider should use protected key storage and a restricted signing interface. Key rotation must preserve the bindings of existing allocations. A compromised provider key can authorize an improper charge up to the remaining allocation, although it cannot redirect payment to a different account. The wallet should display the payee, budget, tariff and expiry independently of model-generated text before authorization. Providers must stop accepting work when their view of chain state is stale.
 
-\subsection{Bounded service exposure}
-No signature can ensure strict fair exchange of an arbitrary generated result against payment by itself. If a consumer receives an output and refuses to accept the bill, the provider may have incurred computation cost without obtaining a redeemable voucher. Conversely, charging only on preauthorization can expose the consumer to nondelivery. We therefore distinguish a reservation, which binds funds but transfers nothing, from acceptance, which authorizes settlement.
+\subsection{Budget limits and billing risk}
+Preauthorization lets a provider collect payment after delivery even if the consumer disconnects. It also lets a dishonest provider claim the entire remaining budget without delivering the reported work. An on-chain root binds the provider to a record but does not establish that every charge reflects a distinct, authorized request. With the underlying evidence a consumer can detect discrepancies such as duplicate entries, inconsistent outputs or incorrect tariff calculations. A post-settlement audit cannot by itself reverse payment. Deployments may require providers to stake collateral to deter misconduct.
 
-Let $A$ be the greatest cumulative charge covered by a valid jointly signed voucher for an allocation, $U$ the cumulative tariff charge for delivered but not necessarily accepted work, and $J$ the set of pending requests, each with authorized maximum charge $\ell_j$. An honest provider enforces an exposure window $W$ in \AT:
+For an honest provider, let $U$ denote cumulative charges for completed requests, including amounts already paid, and let $J$ contain pending requests with authorized maxima $\ell_j$. While the allocation is open, the provider enforces
 \begin{equation}
- \max(0,U-A)+\sum_{j\in J}\ell_j\leq W,
- \qquad U+\sum_{j\in J}\ell_j\leq d_a .
+ 0\leq P_a\leq U,\qquad
+ U+\sum_{j\in J}\ell_j\leq d_a .
  \label{eq:window}
 \end{equation}
-The provider reserves a request's maximum before starting it and replaces that reservation with its actual charge upon completion. Nonbillable outcomes release the reservation. Upon reaching $W$, the provider stops accepting new work until another voucher is accepted or service terminates. The implementation must serialize reservations or use an atomic equivalent across its concurrent workers. Under these assumptions, the tariff value of unaccepted delivered and in-flight work is bounded by $W$; actual resource cost may differ from its tariff. The window is neither an execution proof nor a guarantee that consumers accept objectively correct charges. A properly signed final voucher exceeding the terms is rejected on chain only when the violation is checkable from its public fields and contract state. Semantic billing disputes remain outside the baseline guarantee.
+Before starting a request the provider reserves its maximum charge. Completion replaces this reservation with the actual charge, which cannot exceed the maximum. Nonbillable outcomes release the reservation. All workers sharing an allocation must serialize these updates or use equivalent atomic reservations. Settlement increases $P_a$ without replenishing the budget. If the remaining capacity cannot cover a new request, the provider declines it. These checks limit commitments at the quoted rates. They do not guarantee recovery of actual costs or payment of late claims.
 
 \section{Settlement efficiency}
 
-Figure~\ref{fig:dual-rate} illustrates how receipt accumulation can outpace on-chain settlement. For $N$ accepted logical requests in one allocation, a per-request payment design may require $N$ payment transactions in addition to funding and closure. If the provider settles after every $b$ accepted requests, a baseline batch design requires
+Figure~\ref{fig:dual-rate} illustrates how receipt accumulation can outpace on-chain settlement. For $N$ billed logical requests in one allocation, a per-request payment design may require $N$ payment transactions in addition to funding and closure. If the provider settles after every $b$ billed requests, a baseline batch design requires
 \begin{equation}
  \label{eq:transactions}
  T= T_{\rm mint}+T_{\rm authorize}
       +\left\lceil N/b\right\rceil+T_{\rm close}.
 \end{equation}
-Here $T_{\rm authorize}$ includes any token approval, and $T_{\rm close}$ includes finalization and optional redemption calls. This count assumes no top-ups, failed transactions or disputes; it is an analytical model, not a measured throughput result. Combining independent allocations in one settlement transaction may further reduce transaction counts, but the number of signature checks and state writes still matters. The batch size $b$ controls submission frequency. Exposure in Eq.~\eqref{eq:window} depends on when the parties sign: a provider can obtain a voucher after every request and submit only the latest one per batch. If signatures also become less frequent, the provider may reach $W$ and pause work before filling a batch. Wallet prompts for session creation and cumulative bill approval, off-chain request signatures and receipt signatures, submitted transactions, and confirmed transfers must be measured separately. Session authentication does not introduce per-request ledger writes.
+Here $T_{\rm authorize}$ includes any token approval, and $T_{\rm close}$ includes finalization and optional redemption calls. This count assumes no top-ups, failed transactions or disputes; it is an analytical model, not a measured throughput result. Combining independent allocations in one settlement transaction may further reduce transaction counts, but the number of signature checks and state writes still matters. The batch size $b$ controls submission frequency. The consumer signs the budget authorization and session certificate. Each request carries a session signature, each receipt a provider signature and each settlement a provider signature on the cumulative bill. Changing $b$ affects the number of settlement submissions without requiring additional consumer approvals. Session authentication adds no per-request ledger writes.
 
 \section{Related work}
 
 Bitcoin \cite{bitcoin} establishes ledger-based settlement. Smart-contract research \cite{szabo} and Ethereum's programmable state-transition model \cite{ethwhite,yellow} provide the foundation for enforcing the escrow's rules in code. Later payment-channel designs \cite{lightning} and x402 batch settlement \cite{x402} reduce the need for per-request ledger writes. The latter already uses funded channels, cumulative signed payment vouchers and batched claims. Consequently, these mechanisms alone are not contributions of \tokenname.
 
-The draft ERC-8506 (AI Inference Token Onchain) \cite{aito} specifies inference entitlements associated with versioned supply conditions, metering and consumption authorization. It separates a consumption claim from acceptance and settlement, supports request-level reservations, and allows cumulative streams and batched receipt commitments. \tokenname{} adopts compatible conceptual distinctions. Its emphasis is different: it treats \AT{} as a common compute token and payment denomination for heterogeneous computation rather than a claim to interchangeable inference supply, maintains independently funded provider or service authorizations, and proposes consumer-decryptable context receipts and message commitments anchored to cumulative accepted payment. The proposed contribution is the protocol's composition and the study of privacy, auditing and bounded fairness in continuous agent interaction, not a claim to have invented escrow, cryptographic receipts or payment channels. Further comparisons are needed to establish novelty.
+The draft ERC-8506 (AI Inference Token Onchain) \cite{aito} specifies inference entitlements associated with versioned supply conditions, metering and consumption authorization. It separates a consumption claim from acceptance and settlement, supports request-level reservations, and allows cumulative streams and batched receipt commitments. \tokenname{} uses budget authorization and provider-initiated settlement. Its emphasis is different: it treats \AT{} as a common compute token and payment denomination for heterogeneous computation rather than a claim to interchangeable inference supply, maintains independently funded provider or service authorizations, and proposes consumer-decryptable context receipts and message commitments anchored to cumulative payments. The proposed contribution is the protocol's composition and the study of privacy, auditing and billing risk in continuous agent interaction, not a claim to have invented escrow, cryptographic receipts or payment channels. Further comparisons are needed to establish novelty.
 
 \Needspace{16\baselineskip}
 \section{Experimental evaluation}
@@ -529,17 +552,17 @@ The draft ERC-8506 (AI Inference Token Onchain) \cite{aito} specifies inference 
 \gamename{} provides a setting for evaluating the \tokenname{} economic model on \chainname{} \cite{gear}. The design separates the cost of settling compute charges from the cost of delivering game assets. \emph{(The experiments have not yet been run.)}
 
 \subsection{Workloads and application boundary}
-The test scenario pairs multiple consumers with providers running chat and house design agents on off-chain nodes. Each workload includes a timeout, a retry with the original request identifier and a revision with a new identifier. Each logical request should produce at most one billable outcome.
+The test scenario pairs multiple consumers with providers running chat and house design agents on off-chain nodes. Each workload includes a timeout, a retry with the original request identifier and a revision with a new identifier. Each logical request should produce at most one billable outcome. The game requires providers to post collateral as a condition of admission.
 
-Chat and design both use the two settlement contracts. The player can pay for a design without building it. Construction requires a separate order approved by the player. An authorized production agent checks the design source, version and specifications, then signs and submits the order to a game-specific \texttt{Factory} contract. The contract checks authority, approval, order uniqueness and material requirements before recording ownership. A payment voucher alone cannot authorize construction. Other applications may require different provider duties and contracts.
+Chat and design both use the two settlement contracts. The provider can settle a design bill even if the player decides against construction. Construction requires a separate order approved by the player. An authorized production agent checks the design source, version and specifications, then signs and submits the order to a game-specific \texttt{Factory} contract. The contract checks authority, approval, order uniqueness and material requirements before recording ownership. A payment voucher alone cannot authorize construction. Other applications may require different provider duties and contracts.
 
-\Needspace{34\baselineskip}
-\subsection{Settlement cost and exposure}
-The first comparison holds the accepted requests and signing frequency fixed and varies the number of requests per on-chain settlement, starting with per-request settlement ($b=1$). The second holds the submission schedule fixed and varies approval frequency. It tracks pauses in service and compares peak exposure with the limit $W$ in Eq.~\eqref{eq:window}.
+\Needspace{10\baselineskip}
+\subsection{Settlement and retrospective audit}
+The consumer disconnects after receiving the outputs and signed receipts. The provider submits a cumulative bill while the consumer is offline. On return, the consumer samples a receipt, checks the original request and output, and verifies inclusion in the settled root. A full audit reconstructs the root, total and incremental payment.
 
-The metrics distinguish session approvals, wallet signatures on vouchers, submitted transactions and confirmed transfers. They also include transaction fees and confirmation times. Equation~\eqref{eq:transactions} gives the baseline transaction count for failure-free runs. Failed submissions are counted separately.
+We record request identifiers, tariff, usage, \AT{} charges, batch size and payments. We distinguish wallet authorizations from provider signatures and report network fees and gaps in audit coverage separately.
 
-Receipts and request logs provide an independent basis for reconstructing each bill. For every finalized allocation, payouts plus the refund should equal $d_a$. With the same accepted work and timely claims, varying the batch size should leave total payment unchanged. Interruptions before and after voucher approval test whether accepted claims remain payable during the claim window and whether finalization releases unspent funds.
+We test concurrent reservations under Eq.~\eqref{eq:window}, replay, excess claims and late submission. Invalid claims should transfer nothing. For timely claims on identical work, batch size should leave the total unchanged. Payments plus the final refund should equal $d_a$.
 
 \subsection{Application-specific integrity checks}
 Replaying the same design with and without construction should yield identical design charges. Only construction should consume materials and register ownership, once per order. The comparison accounts for application costs separately.
@@ -548,27 +571,14 @@ The test cases include direct client submissions, unauthorized agents, attempts 
 
 \section{Conclusion}
 
-\tokenname{} separates service execution, bill acceptance and payment. Independently funded allocations limit what each provider can claim. Cumulative vouchers allow frequent interactions to settle in fewer transactions, while encrypted records let consumers audit accepted charges. These mechanisms do not establish correct execution or guarantee fair exchange.
+\tokenname{} combines preauthorized compute budgets with provider-initiated settlement. Independently funded allocations limit what each provider can claim. Cumulative vouchers allow frequent interactions to settle in fewer transactions. Signed receipts, encrypted records and on-chain commitments let consumers audit charges after payment. These mechanisms do not establish correct execution or guarantee fair exchange.
 
-\clearpage
-\newcommand{\sourceurl}[1]{\newline{\color{ledger}\url{#1}}}
-\begin{thebibliography}{99}
-\small\raggedright\setlength{\itemsep}{4pt}\setlength{\parsep}{0pt}
-\bibitem{bitcoin} S. Nakamoto. Bitcoin: A Peer-to-Peer Electronic Cash System, 2008.\sourceurl{https://bitcoin.org/bitcoin.pdf}
-\bibitem{szabo} N. Szabo. Formalizing and Securing Relationships on Public Networks. \textit{First Monday}, 2(9), 1997.\sourceurl{https://doi.org/10.5210/fm.v2i9.548}
-\bibitem{ethwhite} V. Buterin. A Next-Generation Smart Contract and Decentralized Application Platform. \textit{Ethereum Whitepaper}, 2014.\sourceurl{https://ethereum.org/en/whitepaper/}
-\bibitem{yellow} G. Wood. Ethereum: A Secure Decentralised Generalised Transaction Ledger. \textit{Ethereum Yellow Paper}, Shanghai revision efc5f9a, February 4, 2025 (originally 2014).\sourceurl{https://ethereum.github.io/yellowpaper/paper.pdf}
-\bibitem{lightning} J. Poon and T. Dryja. The Bitcoin Lightning Network: Scalable Off-Chain Instant Payments. Draft v0.5.9.2, 2016.\sourceurl{https://lightning.network/lightning-network-paper.pdf}
-\bibitem{x402} x402. Batch Settlement. \textit{Protocol documentation}, accessed December 24, 2026.\sourceurl{https://docs.x402.org/schemes/batch-settlement}
-\bibitem{erc20} F. Vogelsteller and V. Buterin. ERC-20: Token Standard. \textit{Ethereum Improvement Proposals}, 2015.\sourceurl{https://eips.ethereum.org/EIPS/eip-20}
-\bibitem{merkle} R. C. Merkle. A Digital Signature Based on a Conventional Encryption Function. \textit{Advances in Cryptology -- CRYPTO '87}, LNCS 293, pp. 369--378, 1988.\sourceurl{https://doi.org/10.1007/3-540-48184-2_32}
-\bibitem{eip712} R. Bloemen, L. Logvinov, and J. Evans. EIP-712: Typed Structured Data Hashing and Signing. \textit{Ethereum Improvement Proposals}, 2017.\sourceurl{https://eips.ethereum.org/EIPS/eip-712}
-\bibitem{erc1271} F. Giordano \etal. ERC-1271: Standard Signature Validation Method for Contracts. \textit{Ethereum Improvement Proposals}, 2018.\sourceurl{https://eips.ethereum.org/EIPS/eip-1271}
-\bibitem{siwe} W. Chang \etal. ERC-4361: Sign-In with Ethereum. \textit{Ethereum Improvement Proposals}, 2021.\sourceurl{https://eips.ethereum.org/EIPS/eip-4361}
-\bibitem{dpop} D. Fett \etal. OAuth 2.0 Demonstrating Proof of Possession (DPoP). RFC 9449, 2023.\sourceurl{https://www.rfc-editor.org/rfc/rfc9449.html}
-\bibitem{httpsig} A. Backman \etal. HTTP Message Signatures. RFC 9421, 2024.\sourceurl{https://www.rfc-editor.org/rfc/rfc9421.html}
-\bibitem{hpke} R. Barnes, K. Bhargavan, B. Lipp, and C. Wood. Hybrid Public Key Encryption. RFC 9180, 2022.\sourceurl{https://www.rfc-editor.org/rfc/rfc9180.html}
-\bibitem{aito} G. Yang. ERC-8506: AI Inference Token Onchain. Draft, \textit{Ethereum Improvement Proposals}, November 20, 2026.\sourceurl{https://eips.ethereum.org/EIPS/eip-8506}
-\bibitem{gear} N. Volf and A. Panin. Gear Protocol: Vision of the Next-Generation Decentralized Programming. Version 1.2, July 2024, including the Vara Network section.\sourceurl{https://whitepaper.gear.foundation/}
-\end{thebibliography}
+\begingroup
+\footnotesize\raggedright
+\AddToHookNext{cmd/bibitem/before}{\setlength{\itemsep}{1pt}}
+\let\biburl\url
+\renewcommand{\url}[1]{{\color{ledger}\biburl{#1}}}
+\bibliographystyle{unsrturl}
+\bibliography{references}
+\endgroup
 \end{document}
